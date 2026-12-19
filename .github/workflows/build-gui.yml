@@ -1,0 +1,52 @@
+name: Build NPS GUI (proxy support)
+
+on:
+  push:
+    branches:
+      - nps-gui-proxy
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GUI_DIR: cmd/npc/npc-gui
+  APP_NAME: npc-gui
+
+jobs:
+  build_windows_gui:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        arch: [amd64, "386"]
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ env.GUI_DIR }}/go.mod
+          check-latest: true
+
+      - name: Build and package (Windows)
+        shell: pwsh
+        working-directory: ${{ env.GUI_DIR }}
+        run: |
+          $env:GOFLAGS = "-tags=npcgui"
+          go tool mygo build -skip-installer -platform windows/${{ matrix.arch }}
+          $out = Join-Path "bin" "windows-${{ matrix.arch }}"
+          $exe = Get-ChildItem -Path $out -Filter *.exe | Where-Object { $_.Name -notmatch 'setup' } | Select-Object -First 1
+          if (-not $exe) {
+            Write-Host "No build output found in $out"
+            Get-ChildItem -Path $out | Format-Table -AutoSize
+            exit 1
+          }
+          Compress-Archive -Path $exe.FullName -DestinationPath (Join-Path $out "$env:APP_NAME-proxy-windows-${{ matrix.arch }}.zip") -Force
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: npc-gui-proxy-windows-${{ matrix.arch }}
+          path: ${{ env.GUI_DIR }}/bin/windows-${{ matrix.arch }}/${{ env.APP_NAME }}-proxy-windows-${{ matrix.arch }}.zip
+          if-no-files-found: error

@@ -1,0 +1,20 @@
+{
+  "name": "npc-gui",
+  "slug": "npc-gui",
+  "identifier": "com.yisier.npc-gui",
+  "version": "0.26.41",
+  "publisher": "yisier",
+  "icon": "resources/icon.png",
+  "resourcesExclude": ["*.png"],
+  "out": "bin",
+  "windows": {
+    "displayName": "NPS 客户端",
+    "installDirName": "npc-gui"
+  },
+  "linux": {
+    "maintainer": "yisier",
+    "comment": "NPS 客户端",
+    "categories": ["Network"],
+    "webview": false
+  }
+}
